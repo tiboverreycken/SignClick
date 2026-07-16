@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.gradle.internal.impldep.org.junit.Assert.assertEquals;
 import static org.gradle.internal.impldep.org.junit.Assert.assertTrue;
+import static org.gradle.internal.impldep.org.junit.Assert.assertFalse;
 
 @ClassFlush
 class InternalMapDummy7 {
@@ -107,10 +108,19 @@ public class InternalMapTests {
         InternalMapDummy6 dum = dummies.createRow("S", new InternalMapDummy6());
 
         assertTrue(dum.getDummies5().containsKey("A"));
+        assertTrue(dum.getDummies5().containsValue(dum.getDummies5().get("A")));
         assertEquals(1, dum.getDummies5().get("A").getVal());
 
         dum.getDummies5().get("A").setVal(2);
         assertEquals(2, dum.getDummies5().get("A").getVal());
+
+        /*
+        * clear dict
+        * */
+        dum.getDummies5().clear();
+        assertFalse(dum.getDummies5().containsKey("A"));
+        assertTrue(dum.getDummies5().isEmpty());
+
 
     }
 
@@ -126,9 +136,12 @@ public class InternalMapTests {
         * make the circular dependency circular
         * */
         dum8.getDummies5().put("B", dum);
+        assertEquals(1, dum8.getDummies5().keySet().size());
+        assertEquals("B", dum8.getDummies5().keySet().iterator().next());
 
         assertEquals(3, dum.getVal2());
         assertEquals(4, dum8.getVal2());
+
 
     }
 

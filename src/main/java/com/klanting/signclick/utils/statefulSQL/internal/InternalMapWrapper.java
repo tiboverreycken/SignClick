@@ -213,7 +213,7 @@ public class InternalMapWrapper<S, T> implements Map<S, T> {
     public Set<S> keySet() {
         Set<S> keys = new HashSet<>();
 
-        String sql = "SELECT key FROM "+mapTableName+" WHERE autofushid1 = ?";
+        String sql = "SELECT key FROM "+mapTableName+" WHERE autoflushid1 = ?";
         try {
             PreparedStatement ps = DatabaseSingleton.getInstance().getConnection().prepareStatement(sql);
             ps.setObject(1, parentAutoFlushId);
