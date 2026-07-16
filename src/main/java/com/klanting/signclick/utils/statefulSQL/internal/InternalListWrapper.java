@@ -122,7 +122,8 @@ public class InternalListWrapper<T> implements List<T> {
     @Override
     public boolean remove(Object o) {
         int index = indexOf(o);
-        if (index != -1){
+
+        if (index == -1){
             return false;
         }
 
