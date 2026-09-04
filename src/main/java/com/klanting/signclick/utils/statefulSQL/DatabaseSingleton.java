@@ -6,6 +6,8 @@ import com.klanting.signclick.utils.statefulSQL.access.UuidFunction;
 import com.klanting.signclick.utils.statefulSQL.defaultSerializers.*;
 import com.klanting.signclick.utils.statefulSQL.internal.InternalListWrapper;
 import com.klanting.signclick.utils.statefulSQL.internal.InternalMapWrapper;
+import com.klanting.signclick.utils.statefulSQL.migration.MigrationManager;
+import io.ebeaninternal.server.util.Str;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.description.NamedElement;
 import net.bytebuddy.dynamic.DynamicType;
@@ -89,6 +91,10 @@ public class DatabaseSingleton {
 
     private final Connection connection;
 
+    public MigrationManager getMigrationManager(){
+        return new MigrationManager(connection);
+    }
+
 
     // Singleton pattern
     private static DatabaseSingleton instance;
@@ -128,23 +134,16 @@ public class DatabaseSingleton {
     }
 
     private static String mapJavaTypeToSQL(Class<?> type) {
-        if (type == int.class) return "INTEGER";
-        if (type == Integer.class) return "INTEGER";
-        if (type == long.class) return "BIGINT";
-        if (type == Long.class) return "BIGINT";
-        if (type == short.class) return "SMALLINT";
-        if (type == Short.class) return "SMALLINT";
-        if (type == byte.class) return "SMALLINT";
-        if (type == Byte.class) return "SMALLINT";
-        if (type == boolean.class) return "BOOLEAN";
-        if (type == Boolean.class) return "BOOLEAN";
-        if (type == float.class) return "REAL";
-        if (type == Float.class) return "REAL";
-        if (type == double.class) return "DOUBLE PRECISION";
-        if (type == Double.class) return "DOUBLE PRECISION";
-        if (type == char.class) return "CHAR(1)";
-        if (type == Character.class) return "CHAR(1)";
-        if (type == String.class) return "VARCHAR";
+        if (type == int.class || type == Integer.class) return "int4";
+        if (type == long.class || type == Long.class) return "int8";
+        if (type == short.class || type == Short.class) return "int2";
+        if (type == byte.class || type == Byte.class) return "int2";
+        if (type == boolean.class || type == Boolean.class) return "bool";
+        if (type == float.class || type == Float.class) return "float4";
+        if (type == double.class || type == Double.class) return "float8";
+        if (type == char.class || type == Character.class) return "bpchar";
+        if (type == String.class) return "varchar";
+
         return null;
     }
 
@@ -824,20 +823,10 @@ public class DatabaseSingleton {
         throw new RuntimeException("Unsupported FIELD "+type);
     }
 
-
-    public void checkTable(Class<?> clazz, List<Class<?>> blackList){
+    public List<String> getTableColumns(Class<?> clazz, List<Class<?>> blackList){
         /**
-         * Check if the SQL table for the given class already exists
+         * helper function to create table in checkTable
          * */
-        assert clazz != null;
-        assert blackList != null;
-        assert clazz.isArray() || mapJavaTypeToSQL(clazz) == null: "Cannot Serialize Primitive";
-
-        blackList.add(clazz);
-
-        if (tableExists(getTableName(clazz))){
-            return;
-        }
 
         List<String> columns = new ArrayList<>();
         List<String> foreignKeys = new ArrayList<>();
@@ -851,8 +840,8 @@ public class DatabaseSingleton {
                 boolean other = checkListAttributeTable(clazz, field, blackList);
 
                 /*
-                * keep going when List needs to be serialized (when not pointing to other serializable objects)
-                * */
+                 * keep going when List needs to be serialized (when not pointing to other serializable objects)
+                 * */
                 if (other){
                     continue;
                 }
@@ -878,6 +867,25 @@ public class DatabaseSingleton {
 
         }
         columns.addAll(foreignKeys);
+
+        return columns;
+    }
+
+    public void checkTable(Class<?> clazz, List<Class<?>> blackList){
+        /**
+         * Check if the SQL table for the given class already exists
+         * */
+        assert clazz != null;
+        assert blackList != null;
+        assert clazz.isArray() || mapJavaTypeToSQL(clazz) == null: "Cannot Serialize Primitive";
+
+        blackList.add(clazz);
+
+        if (tableExists(getTableName(clazz))){
+            return;
+        }
+
+        List<String> columns = getTableColumns(clazz, blackList);
 
         String columnDefs = String.join(",\n    ", columns);
         String tableName = getTableName(clazz);
