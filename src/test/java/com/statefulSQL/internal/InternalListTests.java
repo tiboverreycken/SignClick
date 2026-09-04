@@ -184,20 +184,39 @@ public class InternalListTests {
     }
 
     @Test
-    void lastIndexOf(){
+    void indexOf(){
+        /**
+        * Find the index and last index of an itm in the internal list
+        * */
         DatabaseSingleton.getInstance(DataBaseTest.getConnection());
 
         MapDict<String, InternalListDummy4> dummies = new MapDict<>("a",String.class, InternalListDummy4.class);
         InternalListDummy4 dum = dummies.createRow("S", new InternalListDummy4());
         InternalListDummy4 dum2 = dummies.createRow("S", new InternalListDummy4());
 
-        dum2.getDummies5().add(dum.getDummies5().get(0));
-        dum2.getDummies5().add(dum.getDummies5().get(0));
+        InternalListDummy5 ref = dum.getDummies5().get(0);
+
+        dum2.getDummies5().add(ref);
+        dum2.getDummies5().add(ref);
 
         assertEquals(3, dum2.getDummies5().size());
 
-        assertEquals(2, dum2.getDummies5().lastIndexOf(dum.getDummies5().get(0)));
+        assertEquals(1, dum2.getDummies5().indexOf(ref));
+        assertEquals(2, dum2.getDummies5().lastIndexOf(ref));
 
+        /*
+        * remove all the element to make sure index is -1
+        * */
+        dum2.getDummies5().remove(ref);
+        assertEquals(2, dum2.getDummies5().size());
+        assertEquals(1, dum2.getDummies5().indexOf(ref));
+        assertEquals(1, dum2.getDummies5().lastIndexOf(ref));
+
+        dum2.getDummies5().remove(ref);
+        assertEquals(1, dum2.getDummies5().size());
+
+        assertEquals(-1, dum2.getDummies5().indexOf(ref));
+        assertEquals(-1, dum2.getDummies5().lastIndexOf(ref));
 
     }
 
