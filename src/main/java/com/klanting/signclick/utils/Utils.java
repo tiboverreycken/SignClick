@@ -13,6 +13,7 @@ import com.klanting.signclick.logicLayer.companyLogic.upgrades.*;
 import com.klanting.signclick.logicLayer.countryLogic.Country;
 import com.klanting.signclick.logicLayer.countryLogic.parties.Election;
 import com.klanting.signclick.logicLayer.countryLogic.policies.Policy;
+import com.klanting.signclick.storageLayer.SqlProvider;
 import com.klanting.signclick.utils.Serializers.*;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -113,10 +114,15 @@ public class Utils {
 
     public static <T> void writeSave(String name, T value){
         /*
-        * Save object inside a json file
+        * Save object inside a json file, or in the database when using SQL storage
         * */
 
         Gson gson = getBuilder().create();
+
+        if (SignClick.getPlugin().getStorage() instanceof SqlProvider sql){
+            sql.write(name, gson.toJson(value));
+            return;
+        }
 
         File file = new File(SignClick.getPlugin().getDataFolder()+"/"+name+".json");
 
@@ -142,11 +148,22 @@ public class Utils {
 
     public static <T> T readSave(String name, Type token, T defaultValue){
         /*
-        * Read object from a json file
+        * Read object from a json file, or from the database when using SQL storage
         * */
         Gson gson = getBuilder().create();
 
         File file = new File(SignClick.getPlugin().getDataFolder()+"/"+name+".json");
+
+        if (SignClick.getPlugin().getStorage() instanceof SqlProvider sql){
+            String json = sql.read(name);
+            /*
+            * when not in the database yet, continue with the json file if there is one
+            * */
+            if (json != null || !file.exists()){
+                T value = gson.fromJson(json, token);
+                return value == null ? defaultValue : value;
+            }
+        }
 
         try {
             file.getParentFile().mkdir();

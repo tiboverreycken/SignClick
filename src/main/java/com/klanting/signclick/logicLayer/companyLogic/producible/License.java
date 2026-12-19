@@ -1,7 +1,7 @@
 package com.klanting.signclick.logicLayer.companyLogic.producible;
 
 import com.klanting.signclick.logicLayer.companyLogic.CompanyI;
-import com.klanting.statefulsql.ClassFlush;
+import com.tverreycken.statefulsql.ClassFlush;
 
 @ClassFlush
 public class License extends Producible {

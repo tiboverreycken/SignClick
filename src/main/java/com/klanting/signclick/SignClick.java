@@ -15,8 +15,8 @@ import com.klanting.signclick.logicLayer.companyLogic.patent.Auction;
 import com.klanting.signclick.logicLayer.countryLogic.CountryManager;
 import com.klanting.signclick.logicLayer.companyLogic.Market;
 import com.klanting.signclick.dependenciesHandling.EssentialsWrapper;
-import com.klanting.signclick.storageLayer.EbeanProvider;
 import com.klanting.signclick.storageLayer.JsonProvider;
+import com.klanting.signclick.storageLayer.SqlProvider;
 import com.klanting.signclick.storageLayer.StorageProvider;
 import com.klanting.signclick.utils.Utils;
 import net.milkbowl.vault.economy.Economy;
@@ -63,6 +63,10 @@ public class SignClick extends JavaPlugin{
 
     private StorageProvider storage;
 
+    public StorageProvider getStorage() {
+        return storage;
+    }
+
     public static ConfigManager getConfigManager() {
         return configManager;
     }
@@ -85,6 +89,22 @@ public class SignClick extends JavaPlugin{
         // Handle Data Migrations for updates
         MigrationManager.Migrate();
 
+        String storageType = SignClick.getConfigManager().getConfig("storage.yml").getString("storageType");
+        if (storageType.equalsIgnoreCase("SQL")){
+            storage = new SqlProvider();
+        }else{
+            storage = new JsonProvider();
+        }
+
+        try {
+            storage.init(this);
+        }catch (RuntimeException e){
+            e.printStackTrace();
+            getServer().getConsoleSender().sendMessage(ChatColor.RED + "SignClick: Storage failed!: check configs/storage.yml");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         // Setup Dependencies (Vault, Dynmap, Essentials)
 
         // Vault
@@ -98,14 +118,6 @@ public class SignClick extends JavaPlugin{
         if (!dynmapSupport) {
             getServer().getConsoleSender().sendMessage(ChatColor.RED + "SignClick: Dynmap support failed!");
         }
-
-        String storageType = SignClick.getConfigManager().getConfig("storage.yml").getString("storageType");
-        if (storageType.equalsIgnoreCase("SQL")){
-            storage = new EbeanProvider();
-        }else{
-            storage = new JsonProvider();
-        }
-        storage.init(this);
 
         // Restore Data from files
         this.RestoreDoors();
@@ -208,6 +220,10 @@ public class SignClick extends JavaPlugin{
 
         if (econ instanceof EconomyProvider econP){
             econP.save();
+        }
+
+        if (storage instanceof SqlProvider){
+            storage.shutdown();
         }
 
         // Log to the console that the plugin has been disabled.

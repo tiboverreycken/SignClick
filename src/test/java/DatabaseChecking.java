@@ -1,6 +1,6 @@
-import com.klanting.statefulsql.ClassFlush;
-import com.klanting.statefulsql.DatabaseSingleton;
-import com.klanting.statefulsql.access.MapDict;
+import com.tverreycken.statefulsql.ClassFlush;
+import com.tverreycken.statefulsql.DatabaseSingleton;
+import com.tverreycken.statefulsql.access.MapDict;
 
 import java.io.IOException;
 import java.util.HashMap;

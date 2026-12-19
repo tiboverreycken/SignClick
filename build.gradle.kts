@@ -22,10 +22,6 @@ tasks.withType<JavaCompile> {
 
 
 repositories {
-    // StatefulSQL, install with 'mvn install' in the StatefulSQL dir
-    mavenLocal {
-        content { includeGroup("com.klanting") }
-    }
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/");
     maven("https://jitpack.io");
@@ -58,7 +54,7 @@ dependencies {
     compileOnly("net.essentialsx:EssentialsX:2.20.1");
     testImplementation("net.essentialsx:EssentialsX:2.20.1");
 
-    implementation("com.klanting:statefulsql:1.0.0")
+    implementation("io.github.tiboverreycken:statefulsql:1.0.0")
 
     implementation("com.google.code.gson:gson:2.13.1");
     implementation("org.danilopianini:gson-extras:0.2.1");
@@ -128,8 +124,11 @@ tasks {
 
         dependencies {
             include(dependency("org.danilopianini:gson-extras"))
-            include(dependency("com.klanting:statefulsql"))
+            include(dependency("io.github.tiboverreycken:statefulsql"))
             include(dependency("org.objenesis:objenesis"))
+            include(dependency("net.bytebuddy:byte-buddy"))
+            include(dependency("com.fasterxml.jackson.core:.*"))
+            include(dependency("org.postgresql:postgresql"))
         }
 
     }

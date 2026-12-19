@@ -2,7 +2,7 @@ package com.klanting.signclick.logicLayer.companyLogic.contractRequests;
 
 import com.klanting.signclick.logicLayer.companyLogic.CompanyI;
 import com.klanting.signclick.logicLayer.companyLogic.Market;
-import com.klanting.statefulsql.ClassFlush;
+import com.tverreycken.statefulsql.ClassFlush;
 
 import java.util.UUID;
 

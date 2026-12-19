@@ -1,7 +1,7 @@
 package com.klanting.signclick.utils.statefulSQLSerializers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.klanting.statefulsql.SQLSerializer;
+import com.tverreycken.statefulsql.SQLSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 

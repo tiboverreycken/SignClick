@@ -19,7 +19,7 @@ Also factory-style deserialization switch in .../utils/Serializers/PolicySeriali
 DB-backed collection proxies: InternalListWrapper, InternalMapWrapper.
 
 - Strategy
-Storage backend strategy via StorageProvider interface with JsonProvider / EbeanProvider, selected at runtime in SignClick.java.
+Storage backend strategy via StorageProvider interface with JsonProvider / SqlProvider, selected at runtime in SignClick.java.
 
 - Adapter / Wrapper
 .../dependenciesHandling/EssentialsWrapper.java adapts Essentials API access for plugin usage.

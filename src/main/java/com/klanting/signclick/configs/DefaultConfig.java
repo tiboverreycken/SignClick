@@ -167,7 +167,7 @@ public class DefaultConfig {
                 );
 
         storageConfig.addDefault("autoSaveInterval", 1800,
-                "After how much seconds the server auto-saves its plugin data (only relevant for JSON storage)");
+                "After how much seconds the server auto-saves its plugin data");
 
         companiesConfig.addDefault("researchModifiersCost", List.of(1000, 1500, 2000, 2500, 3000),
                 "Costs for different research modifiers");
@@ -384,6 +384,10 @@ public class DefaultConfig {
         * storage config
         * */
         storageConfig.addDefault("storageType", "JSON", "Choose between 'JSON' or 'SQL'");
+        storageConfig.addDefault("sqlUrl", "jdbc:postgresql://localhost:5432/signclick",
+                "PostgreSQL database (only relevant for SQL storage)");
+        storageConfig.addDefault("sqlUser", "postgres");
+        storageConfig.addDefault("sqlPassword", "postgres");
 
         generalConfig.options().copyDefaults(true);
         companiesConfig.options().copyDefaults(true);

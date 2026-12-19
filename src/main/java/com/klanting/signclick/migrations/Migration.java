@@ -10,7 +10,7 @@ public abstract class Migration {
             package com.klanting.signclick.migrations;
 
             import com.klanting.signclick.SignClick;
-            import com.klanting.statefulsql.DatabaseSingleton;
+            import com.tverreycken.statefulsql.DatabaseSingleton;
 
             import java.sql.SQLException;
             import java.sql.Statement;

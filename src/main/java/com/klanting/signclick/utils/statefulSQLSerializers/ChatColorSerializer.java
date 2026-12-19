@@ -1,7 +1,7 @@
 package com.klanting.signclick.utils.statefulSQLSerializers;
 
 import com.klanting.signclick.utils.BlockPosKey;
-import com.klanting.statefulsql.SQLSerializer;
+import com.tverreycken.statefulsql.SQLSerializer;
 import org.bukkit.ChatColor;
 
 public class ChatColorSerializer extends SQLSerializer<ChatColor> {

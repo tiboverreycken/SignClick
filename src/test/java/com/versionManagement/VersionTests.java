@@ -30,7 +30,7 @@ public class VersionTests {
 
     @AfterEach
     public void tearDown() {
-
+        MockBukkit.unmock();
     }
 
     @Test
