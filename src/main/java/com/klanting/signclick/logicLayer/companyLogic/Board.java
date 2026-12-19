@@ -1,7 +1,7 @@
 package com.klanting.signclick.logicLayer.companyLogic;
 
 import com.klanting.signclick.SignClick;
-import com.klanting.signclick.utils.statefulSQL.ClassFlush;
+import com.klanting.statefulsql.ClassFlush;
 import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.Bukkit;
 

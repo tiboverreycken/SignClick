@@ -1,6 +1,6 @@
 package com.klanting.signclick.logicLayer.companyLogic.contractRequests;
 
-import com.klanting.signclick.utils.statefulSQL.ClassFlush;
+import com.klanting.statefulsql.ClassFlush;
 
 @ClassFlush
 public abstract class ContractRequest {

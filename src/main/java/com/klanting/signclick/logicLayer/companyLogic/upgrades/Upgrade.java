@@ -1,6 +1,6 @@
 package com.klanting.signclick.logicLayer.companyLogic.upgrades;
 
-import com.klanting.signclick.utils.statefulSQL.ClassFlush;
+import com.klanting.statefulsql.ClassFlush;
 import org.bukkit.Material;
 
 import java.util.ArrayList;

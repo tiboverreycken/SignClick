@@ -1,6 +1,6 @@
 package com.klanting.signclick.utils.statefulSQLSerializers;
 
-import com.klanting.signclick.utils.statefulSQL.SQLSerializer;
+import com.klanting.statefulsql.SQLSerializer;
 import org.bukkit.Material;
 
 public class MaterialSerializer extends SQLSerializer<Material> {

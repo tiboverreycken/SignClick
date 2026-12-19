@@ -1,7 +1,7 @@
 package com.klanting.signclick.utils.statefulSQLSerializers;
 
-import com.klanting.signclick.utils.statefulSQL.DatabaseSingleton;
-import com.klanting.signclick.utils.statefulSQL.SQLSerializer;
+import com.klanting.statefulsql.DatabaseSingleton;
+import com.klanting.statefulsql.SQLSerializer;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.List;

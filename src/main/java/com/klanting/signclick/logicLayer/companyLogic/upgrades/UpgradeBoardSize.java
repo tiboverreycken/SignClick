@@ -2,7 +2,7 @@ package com.klanting.signclick.logicLayer.companyLogic.upgrades;
 
 import com.klanting.signclick.SignClick;
 import com.klanting.signclick.logicLayer.companyLogic.CompanyI;
-import com.klanting.signclick.utils.statefulSQL.ClassFlush;
+import com.klanting.statefulsql.ClassFlush;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 

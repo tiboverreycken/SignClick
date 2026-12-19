@@ -26,7 +26,7 @@ Storage backend strategy via StorageProvider interface with JsonProvider / Ebean
 CompanyOwnerManagerAdapterFactory also uses adapter/decorator-style wrapping of Gson delegate type adapters.
 
 - Singleton
-.../utils/statefulSQL/DatabaseSingleton.java
+DatabaseSingleton (StatefulSQL package)
 .../logicLayer/companyLogic/patent/Auction.java
 .../logicLayer/companyLogic/producible/LicenseSingleton.java
 .../utils/PermissionsSingleton.java

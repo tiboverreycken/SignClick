@@ -11,7 +11,7 @@ import com.klanting.signclick.logicLayer.countryLogic.decisions.DecisionPolicy;
 import com.klanting.signclick.logicLayer.countryLogic.parties.Election;
 import com.klanting.signclick.logicLayer.countryLogic.parties.Party;
 import com.klanting.signclick.utils.JsonTools;
-import com.klanting.signclick.utils.statefulSQL.ClassFlush;
+import com.klanting.statefulsql.ClassFlush;
 import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.*;
 import org.bukkit.entity.Player;

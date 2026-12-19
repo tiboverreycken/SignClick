@@ -1,5 +1,6 @@
-import com.klanting.signclick.utils.statefulSQL.ClassFlush;
-import com.klanting.signclick.utils.statefulSQL.access.MapDict;
+import com.klanting.statefulsql.ClassFlush;
+import com.klanting.statefulsql.DatabaseSingleton;
+import com.klanting.statefulsql.access.MapDict;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -39,7 +40,8 @@ class Dummy6{
 }
 public class DatabaseChecking {
     public static void main(String[] args) throws IOException {
-        
+        DatabaseSingleton.setConnectionDetails("jdbc:postgresql://localhost:5432/signclick", "postgres", "postgres");
+
         MapDict<String, Dummy6> dummies = new MapDict<>("a",String.class, Dummy6.class);
         Dummy6 dum = dummies.createRow("S", new Dummy6());
 
