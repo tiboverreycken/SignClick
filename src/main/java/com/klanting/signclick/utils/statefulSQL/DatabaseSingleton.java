@@ -6,6 +6,8 @@ import com.klanting.signclick.utils.statefulSQL.access.UuidFunction;
 import com.klanting.signclick.utils.statefulSQL.defaultSerializers.*;
 import com.klanting.signclick.utils.statefulSQL.internal.InternalListWrapper;
 import com.klanting.signclick.utils.statefulSQL.internal.InternalMapWrapper;
+import com.klanting.signclick.utils.statefulSQL.migration.MigrationManager;
+import io.ebeaninternal.server.util.Str;
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.description.NamedElement;
 import net.bytebuddy.dynamic.DynamicType;
@@ -20,7 +22,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.*;
 import java.lang.reflect.Array;
-import java.nio.file.Path;
 import java.sql.*;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -90,6 +91,10 @@ public class DatabaseSingleton {
 
     private final Connection connection;
 
+    public MigrationManager getMigrationManager(){
+        return new MigrationManager(connection);
+    }
+
 
     // Singleton pattern
     private static DatabaseSingleton instance;
@@ -129,23 +134,16 @@ public class DatabaseSingleton {
     }
 
     private static String mapJavaTypeToSQL(Class<?> type) {
-        if (type == int.class) return "INTEGER";
-        if (type == Integer.class) return "INTEGER";
-        if (type == long.class) return "BIGINT";
-        if (type == Long.class) return "BIGINT";
-        if (type == short.class) return "SMALLINT";
-        if (type == Short.class) return "SMALLINT";
-        if (type == byte.class) return "SMALLINT";
-        if (type == Byte.class) return "SMALLINT";
-        if (type == boolean.class) return "BOOLEAN";
-        if (type == Boolean.class) return "BOOLEAN";
-        if (type == float.class) return "REAL";
-        if (type == Float.class) return "REAL";
-        if (type == double.class) return "DOUBLE PRECISION";
-        if (type == Double.class) return "DOUBLE PRECISION";
-        if (type == char.class) return "CHARACTER";
-        if (type == Character.class) return "CHARACTER";
-        if (type == String.class) return "CHARACTER VARYING";
+        if (type == int.class || type == Integer.class) return "int4";
+        if (type == long.class || type == Long.class) return "int8";
+        if (type == short.class || type == Short.class) return "int2";
+        if (type == byte.class || type == Byte.class) return "int2";
+        if (type == boolean.class || type == Boolean.class) return "bool";
+        if (type == float.class || type == Float.class) return "float4";
+        if (type == double.class || type == Double.class) return "float8";
+        if (type == char.class || type == Character.class) return "bpchar";
+        if (type == String.class) return "varchar";
+
         return null;
     }
 
@@ -274,7 +272,7 @@ public class DatabaseSingleton {
                 }else{
 
                     Object value = entry.getValue();
-                    if (value != null && field.getType().isArray()){
+                    if (field.getType().isArray()){
                         /*
                         * in case of null array, kind of array typecast
                         * */
@@ -692,89 +690,186 @@ public class DatabaseSingleton {
 
     }
 
-    static Class<?> getLinkedClass(Field field){
-        /**
-        * Get the ClassFlush elements class of a List, Array or Map, these are stored in a separate link table.
-        * Returns null when the field is stored as a column.
-        * */
-        Type elementType = null;
+    private boolean checkListAttributeTable(Class<?> parent, Field field, List<Class<?>> blackList){
+
+        Type fieldType = field.getGenericType();
 
         if (field.getType().isArray()){
-            elementType = field.getType().getComponentType();
-        }else if ((field.getType() == List.class || field.getType() == Map.class)
-                && field.getGenericType() instanceof ParameterizedType parameterizedType){
-            Type[] typeArgs = parameterizedType.getActualTypeArguments();
-            elementType = typeArgs[typeArgs.length - 1];
+            fieldType = TypeUtils.parameterize(List.class, field.getType().getComponentType());
         }
 
-        return elementType instanceof Class<?> linkedClass && isClassFlush(linkedClass) ? linkedClass : null;
-    }
+        if (!(fieldType instanceof ParameterizedType parameterizedType)) {
+            return false;
+        }
 
-    static String getLinkTableName(Class<?> parent, Field field, Class<?> linkedClass){
-        String kind = field.getType() == Map.class ? "_map_" : "_list_";
-        return getTableName(parent)+kind+getTableName(linkedClass);
-    }
+        Type[] typeArgs = parameterizedType.getActualTypeArguments();
 
-    static String getLinkTableCreation(Class<?> parent, Field field, Class<?> linkedClass){
-        boolean isMap = field.getType() == Map.class;
+        Type elementType = typeArgs[0];
+        if (!(elementType instanceof Class<?> clazz2)) {
+            return false;
+        }
 
+        if (!blackList.contains(clazz2) && isClassFlush(clazz2)){
+            checkTable(clazz2, blackList);
+        }
+
+        if(!isClassFlush(clazz2)){
+            /*
+            * This case, we will serialize entire list
+            * */
+            return false;
+        }
+
+        String tableCreation = String.format("""
+                        CREATE TABLE %s (
+                        variable VARCHAR NOT NULL,
+                        autoFlushId1 UUID NOT NULL,
+                        autoFlushId2 UUID NOT NULL,
+                        index INT NOT NULL,
+                        
+                        PRIMARY KEY (variable, autoFlushId1, index) DEFERRABLE INITIALLY DEFERRED
+                        );
+                        """, getTableName(parent)+"_list_"+getTableName(clazz2));
         //TODO add foreign keys, but only after main table creation, so alter TABLE, with recursion, when main loop is done only (to later)
-        return String.format("""
-                CREATE TABLE IF NOT EXISTS %s (
-                    variable VARCHAR NOT NULL,
-                    autoFlushId1 UUID NOT NULL,
-                    autoFlushId2 UUID NOT NULL,
-                    %s NOT NULL,
-                    PRIMARY KEY (variable, autoFlushId1, %s) DEFERRABLE INITIALLY DEFERRED
-                );""", getLinkTableName(parent, field, linkedClass), isMap ? "key VARCHAR" : "index INT", isMap ? "key" : "index");
-    }
-
-    private void checkLinkTable(Class<?> parent, Field field, Class<?> linkedClass, List<Class<?>> blackList){
-        if (!blackList.contains(linkedClass)){
-            checkTable(linkedClass, blackList);
-        }
 
         try {
-            PreparedStatement stmt = connection.prepareStatement(getLinkTableCreation(parent, field, linkedClass));
+            PreparedStatement stmt = connection.prepareStatement(tableCreation);
+
             stmt.executeUpdate();
 
         } catch (SQLException e) {
             e.printStackTrace();
         }
+        return true;
+
     }
 
-    String getColumnType(Class<?> type){
-        /**
-        * Convert a field type to its corresponding SQL column type,
-        * When no valid direct conversion exists, raise error
-        * */
-        String sqlType = mapJavaTypeToSQL(type);
+    private boolean checkMapAttributeTable(Class<?> parent, Field field, List<Class<?>> blackList){
 
-        if (sqlType != null) { // only primitives
-            return sqlType;
-        }
-        if (isClassFlush(type)){
-            return "UUID";
-        }
-        if (serializeManager.hasSerializer(type)){
-            return "CHARACTER VARYING";
+        if (!(field.getGenericType() instanceof ParameterizedType parameterizedType)) {
+            return false;
         }
 
-        throw new RuntimeException("Unsupported FIELD "+type);
+        Type[] typeArgs = parameterizedType.getActualTypeArguments();
+
+        Type keyType = typeArgs[0];
+        Type elementType = typeArgs[1];
+        if (!(elementType instanceof Class<?> clazz2)) {
+            return false;
+        }
+
+        if (!blackList.contains(clazz2) && isClassFlush(clazz2)){
+            checkTable(clazz2, blackList);
+        }
+
+        if(!isClassFlush(clazz2)){
+            /*
+             * This case, we will serialize entire list
+             * */
+            return false;
+        }
+
+        String tableCreation = String.format("""
+                        CREATE TABLE %s (
+                        variable VARCHAR NOT NULL,
+                        autoFlushId1 UUID NOT NULL,
+                        autoFlushId2 UUID NOT NULL,
+                        key VARCHAR NOT NULL,
+                        
+                        PRIMARY KEY (variable, autoFlushId1, key) DEFERRABLE INITIALLY DEFERRED
+                        );
+                        """, getTableName(parent)+"_map_"+getTableName(clazz2));
+        //TODO add foreign keys, but only after main table creation, so alter TABLE, with recursion, when main loop is done only (to later)
+
+        try {
+            PreparedStatement stmt = connection.prepareStatement(tableCreation);
+
+            stmt.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return true;
+
     }
 
     private String fieldToColumn(Field field, List<Class<?>> blackList){
         assert field != null;
         assert blackList != null;
 
+        /**
+        * Convert a Field to its corresponding column representation,
+        * When no valid direct conversion exists, raise error
+        * */
         Class<?> type = field.getType();
-        if (mapJavaTypeToSQL(type) == null && isClassFlush(type) && !blackList.contains(type)){
-            checkTable(type, blackList);
+        String columnName = field.getName();
+        String sqlType = mapJavaTypeToSQL(type);
+
+        if (sqlType != null) { // only primitives
+            return "\""+columnName+"\"" + " " + sqlType;
+        }
+        if (isClassFlush(type)){
+            if (!blackList.contains(type)){
+                checkTable(type, blackList);
+            }
+            return "\""+columnName+"\""+ " UUID";
+
         }
 
-        return "\""+field.getName()+"\" "+getColumnType(type);
+        if (serializeManager.hasSerializer(type)){
+            return "\""+columnName+"\""+ " VARCHAR";
+        }
+
+        throw new RuntimeException("Unsupported FIELD "+type);
     }
 
+    public List<String> getTableColumns(Class<?> clazz, List<Class<?>> blackList){
+        /**
+         * helper function to create table in checkTable
+         * */
+
+        List<String> columns = new ArrayList<>();
+        List<String> foreignKeys = new ArrayList<>();
+        List<Field> fields = getAllDeclaredFields(clazz); // all fields declared in the class
+        for (Field field : fields) {
+            Class<?> type = field.getType();
+            String columnName = field.getName();
+
+            //Convert list to additional relation entity
+            if (type == List.class || type.isArray()){
+                boolean other = checkListAttributeTable(clazz, field, blackList);
+
+                /*
+                 * keep going when List needs to be serialized (when not pointing to other serializable objects)
+                 * */
+                if (other){
+                    continue;
+                }
+            }
+
+            if (type == Map.class){
+                //TODO see ARRAYS AS LIST HERE
+                boolean other = checkMapAttributeTable(clazz, field, blackList);
+
+                /*
+                 * keep going when Map needs to be serialized (when not pointing to other serializable objects)
+                 * */
+                if (other){
+                    continue;
+                }
+            }
+            if (columnName.startsWith("$")){
+                continue;
+            }
+
+            columns.add(fieldToColumn(field, blackList));
+
+
+        }
+        columns.addAll(foreignKeys);
+
+        return columns;
+    }
 
     public void checkTable(Class<?> clazz, List<Class<?>> blackList){
         /**
@@ -790,30 +885,7 @@ public class DatabaseSingleton {
             return;
         }
 
-        List<String> columns = new ArrayList<>();
-        List<String> foreignKeys = new ArrayList<>();
-        List<Field> fields = getAllDeclaredFields(clazz); // all fields declared in the class
-        for (Field field : fields) {
-            String columnName = field.getName();
-
-            /*
-            * Lists, Arrays and Maps of ClassFlush objects are stored in an additional relation entity
-            * */
-            Class<?> linkedClass = getLinkedClass(field);
-            if (linkedClass != null){
-                checkLinkTable(clazz, field, linkedClass, blackList);
-                continue;
-            }
-
-            if (columnName.startsWith("$")){
-                continue;
-            }
-
-            columns.add(fieldToColumn(field, blackList));
-
-
-        }
-        columns.addAll(foreignKeys);
+        List<String> columns = getTableColumns(clazz, blackList);
 
         String columnDefs = String.join(",\n    ", columns);
         String tableName = getTableName(clazz);
@@ -1005,7 +1077,31 @@ public class DatabaseSingleton {
         * */
 
         try {
-            checkTable(clazz, new ArrayList<>());
+
+            DatabaseMetaData metaData = connection.getMetaData();
+
+            List<String> columns = new ArrayList<>();
+            ResultSet rs = metaData.getColumns(null, "public", getTableName(clazz), null);
+
+            boolean tableExists = rs.next();
+            if (!tableExists){
+                checkTable(clazz, new ArrayList<>());
+                rs = metaData.getColumns(null, "public", getTableName(clazz), null);
+                tableExists = rs.next();
+            }
+
+            while (tableExists) {
+                String columnName = rs.getString("COLUMN_NAME");
+
+                if (columnName.equalsIgnoreCase("autoFlushId")){
+                    tableExists = rs.next();
+                    continue;
+                }
+
+                columns.add("\""+columnName+"\"");
+
+                tableExists = rs.next();
+            }
 
             //TODO recursively store all storable to which we have a ptr.
 
@@ -1132,13 +1228,14 @@ public class DatabaseSingleton {
 
             }
 
-            String colNames = values.stream().map(v -> "\""+v.getLeft()+"\"").collect(Collectors.joining(", "));
-            String placeholders = values.stream().map(v -> "?").collect(Collectors.joining(", "));
+            String colNames = String.join(", ", columns);
+            String placeholders = columns.stream().map(c -> "?").collect(Collectors.joining(", "));
 
             String insertSql = "INSERT INTO "+getTableName(clazz)+" (" + colNames + ", autoFlushId) VALUES (" + placeholders + ", ?)";
             PreparedStatement insertStmt = connection.prepareStatement(insertSql);
 
             for (int i = 0; i < values.size(); i++) {
+                assert colNames.contains(values.get(i).getLeft());
                 insertStmt.setObject(i + 1, values.get(i).getRight()); // JDBC is 1-indexed
             }
             insertStmt.setObject(values.size()+1, autoFlushId);
@@ -1418,14 +1515,6 @@ public class DatabaseSingleton {
             throw new RuntimeException(e);
         }
 
-    }
-
-    public Path generateMigrationFile(Path directory, String from, String to){
-        /**
-        * Generate a Migration between 2 versions, for all changes between the stored classes and their SQL tables.
-        * Returns the created file, or null when nothing changed.
-        * */
-        return new MigrationGenerator(this).generate(directory, from, to);
     }
 
     public static void clear(){
